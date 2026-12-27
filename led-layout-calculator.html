@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LED Strip Layout Calculator | DraperyLit</title>
+<meta name="description" content="LED strip layout calculator for white lightbox panels — plan strip count, spacing, wattage and power supply.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  /* ===== LED layout calculator (scoped to #led-calc) ===== */
+  #led-calc .lc-layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; }
+  #led-calc .lc-panel { background: #fff; border: 1px solid #eceff3; border-radius: 14px; padding: 20px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.04); min-width: 0; }
+  #led-calc .lc-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
+  #led-calc .lc-panel-head h2 { font-size: 16px; font-weight: 600; color: #1f2937; margin: 0; }
+  #led-calc .lc-panel-head h2 svg { width: 16px; height: 16px; vertical-align: -2.5px; margin-right: 5px; }
+  #led-calc .lc-panel-head-stack { flex-direction: column; align-items: flex-start; gap: 6px; }
+  #led-calc .lc-panel-side { font-size: 11.5px; color: #9ca3af; }
+  #led-calc .lc-badge { font-size: 12px; color: #161616; font-weight: 500; white-space: nowrap; }
+  #led-calc .lc-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  #led-calc .lc-form-grid label { display: block; font-size: 12.5px; color: #4b5563; margin-bottom: 6px; }
+  #led-calc .lc-unit { position: relative; }
+  #led-calc .lc-unit input, #led-calc .lc-unit select { width: 100%; padding: 9px 34px 9px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; background: #fff; color: #1f2937; transition: border-color .2s, box-shadow .2s; }
+  #led-calc .lc-unit select { padding-right: 8px; font-size: 13px; }
+  #led-calc .lc-unit input:focus, #led-calc .lc-unit select:focus { outline: none; border-color: #161616; box-shadow: 0 0 0 3px rgba(22,22,22,.08); }
+  #led-calc .lc-unit input::placeholder { color: #cfd6de; }
+  #led-calc .lc-unit span { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); font-size: 11.5px; color: #9ca3af; pointer-events: none; }
+  #led-calc .lc-error { font-size: 12px; color: #ef4444; margin: 4px 0 0; }
+  #led-calc .lc-hint { font-size: 12px; color: #6b7280; margin: 10px 0 0; line-height: 1.7; }
+  #led-calc .lc-btn-primary { width: 100%; margin-top: 16px; min-height: 46px; background: #161616; color: #fff; font-weight: 600; font-size: 14px; border: none; border-radius: 10px; cursor: pointer; transition: background .2s; }
+  #led-calc .lc-btn-primary:hover { background: #333; }
+  #led-calc .lc-scheme-row { display: flex; align-items: center; gap: 8px; }
+  #led-calc .lc-carousel-btn { flex: none; width: 30px; height: 38px; border-radius: 50%; background: #161616; border: 1px solid #161616; color: #fff; font-size: 19px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .2s; }
+  #led-calc .lc-carousel-btn:hover:not(:disabled) { background: #333; border-color: #333; }
+  #led-calc .lc-carousel-btn:disabled { background: #e5e7eb; border-color: #e5e7eb; color: #9ca3af; opacity: 1; cursor: not-allowed; }
+  #led-calc .lc-schemes { flex: 1; min-width: 0; }
+  #led-calc .lc-scheme-card { border: 2px solid #161616; border-radius: 10px; padding: 16px; background: #f8f8f7; }
+  #led-calc .lc-scheme-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  #led-calc .lc-scheme-title { font-weight: 700; color: #1f2937; font-size: 15px; }
+  #led-calc .lc-best { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #dcfce7; color: #15803d; font-weight: 500; }
+  #led-calc .lc-plan-body { font-size: 12.5px; color: #4b5563; }
+  #led-calc .lc-plan-body p { margin: 4px 0; line-height: 1.7; }
+  #led-calc .lc-plan-body b { color: #1f2937; font-weight: 600; }
+  #led-calc .lc-spec { color: #1d4ed8; font-weight: 600; }
+  #led-calc .lc-watt { color: #dc2626; font-weight: 700; }
+  #led-calc .lc-counter-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  #led-calc .lc-counter { font-size: 12px; color: #6b7280; }
+  #led-calc .lc-counter-tip { font-size: 12px; color: #9ca3af; }
+  #led-calc .lc-view { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+  #led-calc .lc-view h3 { font-size: 14px; font-weight: 700; color: #1f2937; margin: 0 0 12px; }
+  #led-calc .lc-view-title { font-size: 12px; font-weight: 400; color: #6b7280; margin-left: 4px; }
+  #led-calc .lc-canvas-wrap { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; }
+  #led-calc #active-canvas { display: block; width: 100%; height: 220px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; }
+  #led-calc .lc-legend { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: #4b5563; }
+  #led-calc .lc-color-tag { display: inline-flex; align-items: center; font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #fff; border: 1px solid #e2e8f0; }
+  #led-calc .lc-color-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  #led-calc .hidden { display: none; }
+  #led-calc .lc-toast { position: fixed; top: 20px; right: 20px; color: #fff; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,.1); transform: translateX(120%); transition: transform .3s ease; z-index: 1000; font-size: 14px; max-width: min(420px, 90vw); }
+  #led-calc .lc-toast.show { transform: translateX(0); }
+  #led-calc .lc-toast.error { background: #ef4444; }
+  #led-calc .lc-toast.success { background: #10b981; }
+  @media (max-width: 1100px) { #led-calc .lc-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { #led-calc .lc-form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="DraperyLit home">
+      <img class="brand-mark" src="assets/logo-mark.png" alt="" width="164" height="220">
+      <span class="brand-name">DraperyLit<em>Curtain Lightbox &amp; Lighting</em></span>
+    </a>
+
+    <nav class="nav" id="nav">
+      <a href="index.html">Home</a>
+      <a href="curtain-lightboxes.html">Curtain Lightboxes</a>
+      <a href="led-layout-calculator.html">LED Layout Calculator</a>
+      <a href="lighting-guides.html">Lighting Guides</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="btn btn-dark btn-sm" href="contact.html">Get a Quote</a>
+    </div>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <div class="crumb-bar">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></i><span>LED Layout Calculator</span>
+      </nav>
+    </div>
+  </div>
+  <section class="page-head">
+    <div class="container">
+      <div class="page-head-inner">
+        <div>
+          <h1>LED strip layout calculator</h1>
+          <p style="margin:10px 0 0;font-size:13px;color:#7b7b7b;max-width:640px;line-height:1.7;">Plan 12V LED strip layouts for your curtain lightbox: enter the dimensions, compare layout options and preview the strip diagram. Strip layout and backboard are calculated on the reduced size; the frame perimeter uses the outer dimensions.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section section-tight">
+    <div id="led-calc">
+      <div id="toast" class="lc-toast hidden"><span id="toast-message"></span></div>
+
+      <div class="lc-layout">
+        <!-- Step 1: parameters -->
+        <div class="lc-panel">
+          <div class="lc-panel-head lc-panel-head-stack">
+            <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/></svg>Lightbox parameters <span class="lc-badge">12V strips</span></h2>
+            <span class="lc-panel-side"><label for="unit" style="margin-right:6px;">Length unit</label><select id="unit" onchange="changeUnit()" style="border:1px solid #e2e8f0;border-radius:6px;padding:4px 6px;font-size:12px;color:#4b5563;background:#fff;">
+              <option value="m" selected>Metres (m)</option>
+              <option value="cm">Centimetres (cm)</option>
+              <option value="ft">Feet (ft)</option>
+              <option value="in">Inches (in)</option>
+            </select></span>
+          </div>
+          <div class="lc-form-grid">
+            <div>
+              <label for="length">Width</label>
+              <div class="lc-unit"><input id="length" type="number" step="0.01" min="0.01" placeholder="1.8" oninput="validateInput(this)"><span class="lc-dim-unit">m</span></div>
+              <p class="lc-error hidden" id="length-error">Enter a valid width</p>
+            </div>
+            <div>
+              <label for="width">Height</label>
+              <div class="lc-unit"><input id="width" type="number" step="0.01" min="0.01" placeholder="0.7" oninput="validateInput(this)"><span class="lc-dim-unit">m</span></div>
+              <p class="lc-error hidden" id="width-error">Enter a valid height</p>
+            </div>
+            <div>
+              <label for="thickness">Box depth</label>
+              <div class="lc-unit"><select id="thickness">
+                <option value="4">4 cm (9.5 cm spacing)</option>
+                <option value="6" selected>6 cm (14.5 cm spacing)</option>
+                <option value="8">8 cm (14.5 cm spacing)</option>
+                <option value="10">10 cm (14.5 cm spacing)</option>
+              </select></div>
+            </div>
+            <div>
+              <label for="backboard-reduce">Backboard reduction</label>
+              <div class="lc-unit"><input id="backboard-reduce" type="number" step="any" min="0" value="0.03" placeholder="Default 0.03"><span class="lc-dim-unit">m</span></div>
+            </div>
+          </div>
+          <p class="lc-hint">Strip layout and backboard use “size − reduction”. The aluminium frame perimeter still uses the outer dimensions.</p>
+          <button onclick="calculateAll()" class="lc-btn-primary">Calculate layouts</button>
+        </div>
+
+        <!-- Step 2 + 3: layout options & preview -->
+        <div id="layout-result" class="lc-panel hidden">
+          <div class="lc-panel-head">
+            <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Choose a strip layout</h2>
+            <span class="lc-panel-side">Use the arrows to compare</span>
+          </div>
+          <div class="lc-scheme-row">
+            <button id="scheme-prev" type="button" onclick="stepScheme(-1)" class="lc-carousel-btn" title="Previous layout">‹</button>
+            <div id="schemes-container" class="lc-schemes"></div>
+            <button id="scheme-next" type="button" onclick="stepScheme(1)" class="lc-carousel-btn" title="Next layout">›</button>
+          </div>
+          <div class="lc-counter-row">
+            <span id="scheme-counter" class="lc-counter"></span>
+            <span class="lc-counter-tip">Sorted by material saving</span>
+          </div>
+
+          <div id="view-section" class="lc-view">
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-2px;margin-right:5px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Layout preview <span id="current-view-title" class="lc-view-title"></span></h3>
+            <div class="lc-canvas-wrap">
+              <canvas id="active-canvas"></canvas>
+              <div id="color-legend" class="lc-legend"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-main">
+    <div>
+      <div class="footer-brand">
+        <img src="assets/logo-mark.png" alt="">
+        <strong>DraperyLit</strong>
+      </div>
+      <p class="footer-about">Specialists in soft-film lightboxes and lighting solutions for curtain showrooms.</p>
+    </div>
+
+    <div class="footer-col">
+      <h4>Lightboxes</h4>
+      <ul>
+        <li><a href="curtain-lightboxes.html">Soft-film lightboxes</a></li>
+        <li><a href="curtain-lightboxes.html">Surface-mounted</a></li>
+        <li><a href="curtain-lightboxes.html">Recessed</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h4>Company</h4>
+      <ul>
+        <li><a href="contact.html#about">About us</a></li>
+        <li><a href="led-layout-calculator.html">LED Layout Calculator</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="contact.html">Get a quote</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <ul>
+        <li><a href="https://wa.me/8615238337887" target="_blank" rel="noopener">+86 152 3833 7887</a></li>
+        <li><a href="mailto:info@draperylit.com">info@draperylit.com</a></li>
+        <li>Zhengzhou, Henan,<br>China</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <span>&copy; <span id="year">2026</span> DraperyLit. All rights reserved.</span>
+    <span class="sep"><span>Curtain lightbox &amp; lighting solutions</span><i></i><span>Made in Zhengzhou, Henan</span></span>
+  </div>
+</footer>
+
+<script src="js/site.js"></script>
+<script>
+  // ===== 12V strip layout engine (adapted from the in-house quotation tool, pricing removed) =====
+  const layoutCache = new Map();
+  const STRIP_WIDTH = 1;
+  const MAX_ROW_EDGE = 7;          // top/bottom margin limit for depth >= 6 cm
+  const MAX_ROW_EDGE_4 = 3;        // top/bottom margin limit for 4 cm depth
+  const MIN_ROW_EDGE = 2;          // keep at least this margin by compressing row gaps
+  const MAX_COL_GAP = 5;
+  const MAX_CASE2_GAP = 10;
+  const MAX_CASE2_EDGE = 10;
+  const MAX_CASE2_OFFSET = 7;
+  const MAX_CASE4_OVERLAP = 26;
+  const MAX_LENGTH = 3000, MAX_HEIGHT = 2000, MAX_AREA = 600;
+
+  // 12V strips: base 92 cm bar, cuttable into shorter lengths
+  const STRIP_SPECS = {
+    v12: [
+      { len: 22, led: 3,  watt: 3,  price: 1.7 },
+      { len: 30, led: 4,  watt: 4,  price: 1.7 },
+      { len: 37, led: 5,  watt: 5,  price: 1.7 },
+      { len: 45, led: 6,  watt: 6,  price: 1.7 },
+      { len: 53, led: 7,  watt: 7,  price: 1.7 },
+      { len: 60, led: 8,  watt: 8,  price: 1.7 },
+      { len: 68, led: 9,  watt: 9,  price: 1.7 },
+      { len: 92, led: 12, watt: 12, price: 1.7 }
+    ]
+  };
+
+  const SPEC_COLORS = {
+    92: '#3b82f6', 68: '#14b8a6', 60: '#10b981', 53: '#0ea5e9',
+    45: '#eab308', 37: '#f97316', 30: '#ec4899', 22: '#ef4444'
+  };
+  const COLUMN_COLORS = ['#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#0ea5e9', '#84cc16', '#f43f5e', '#14b8a6'];
+
+  function getMaxRowGap(thickness) { return thickness >= 6 ? 14.5 : 9.5; }
+  function getMaxRowEdge(thickness) { return thickness >= 6 ? MAX_ROW_EDGE : MAX_ROW_EDGE_4; }
+  function getMaxColGap(thickness) { return thickness >= 10 ? 10 : (thickness >= 8 ? 7 : MAX_COL_GAP); }
+
+  function getManualRowCount(crossDim) {
+    if (crossDim <= 3) return 1;
+    return Math.ceil((crossDim - 3) / 15);
+  }
+
+  // Minimum rows required by the spacing rule: 15 cm pitch for 6 cm depth, 10 cm for 4 cm;
+  // depths >= 8 cm are exempt (returns 0)
+  function getRequiredRows(crossDim, thickness) {
+    if (thickness >= 8) return 0;
+    const pitch = thickness >= 6 ? 15 : 10;
+    return Math.ceil(crossDim / pitch);
+  }
+
+  function getRowLayout(crossDim, maxGap, stripHeight, rowEdge, minRows) {
+    stripHeight = stripHeight || STRIP_WIDTH;
+    rowEdge = (rowEdge === undefined) ? MAX_ROW_EDGE : rowEdge;
+    let rows = 1;
+    while (rows * stripHeight + (rows - 1) * maxGap + 2 * rowEdge < crossDim) rows++;
+    if (minRows && rows < minRows) rows = minRows;
+    const leftover = crossDim - rows * stripHeight;
+    let gap = rows > 1 ? Math.min(maxGap, leftover / (rows - 1)) : 0;
+    if (rows > 1) {
+      const gapWithMinEdge = (leftover - 2 * MIN_ROW_EDGE) / (rows - 1);
+      if (gapWithMinEdge > 0 && gapWithMinEdge < gap) gap = gapWithMinEdge;
+    }
+    const edge = (leftover - (rows - 1) * gap) / 2;
+    const starts = [];
+    for (let i = 0; i < rows; i++) starts.push(edge + i * (stripHeight + gap));
+    return { rows: rows, gap: gap, edge: edge, starts: starts };
+  }
+
+  function canFitCase3(specLens, mainDim, maxColGap) {
+    if (maxColGap === undefined) maxColGap = MAX_COL_GAP;
+    const sum = specLens.reduce(function(a, b){ return a + b; }, 0);
+    return sum <= mainDim && (mainDim - sum) <= maxColGap * (specLens.length + 1);
+  }
+
+  function buildSpecCombinations(k, specs, maxSum) {
+    const results = [];
+    function dfs(start, arr, sum) {
+      if (arr.length === k) { results.push(arr.slice()); return; }
+      const remain = k - arr.length - 1;
+      for (let i = start; i < specs.length; i++) {
+        const nextSum = sum + specs[i].len;
+        if (nextSum + remain * specs[i].len > maxSum) break;
+        arr.push(specs[i].len);
+        dfs(i, arr, nextSum);
+        arr.pop();
+      }
+    }
+    dfs(0, [], 0);
+    return results;
+  }
+
+  function createPlan(opts) {
+    const rows = opts.rowLayout.rows;
+    const specLens = opts.specLens.slice();
+    const columns = specLens.length;
+    const specCount = {};
+    let totalWatt = 0, totalPrice = 0;
+
+    specLens.forEach(function(s) {
+      const def = opts.specMap[s];
+      specCount[s] = (specCount[s] || 0) + rows;
+      totalWatt += (def ? def.watt : 0) * rows;
+      totalPrice += (def ? def.price : 0) * rows;
+    });
+
+    const detailParts = Object.keys(specCount).map(Number).sort(function(a, b){ return a - b; })
+      .map(function(s){ return s + ' cm × ' + specCount[s]; });
+    const caseNames = { 1: 'Single column', 2: 'Staggered column', 3: 'Parallel columns', 4: 'Overlapping columns' };
+    const caseDescs = { 1: 'Single centred column', 2: 'Single column, staggered left/right', 3: 'Multiple columns side by side', 4: 'Overlapping columns offset by 1 cm' };
+
+    return {
+      caseType: opts.caseType,
+      caseName: caseNames[opts.caseType],
+      caseDesc: caseDescs[opts.caseType],
+      isLengthWise: opts.isLengthWise,
+      dirText: opts.isLengthWise ? 'Along width (horizontal)' : 'Along height (vertical)',
+      length: opts.length, width: opts.width,
+      mainDim: opts.mainDim, crossDim: opts.crossDim,
+      rows: rows, columns: columns,
+      rowStarts: opts.rowLayout.starts,
+      colStarts: opts.colStarts,
+      staggeredRowStarts: opts.staggeredRowStarts || null,
+      colCrossOffsets: opts.colCrossOffsets || null,
+      specLens: specLens,
+      specCount: specCount,
+      specDetailStr: detailParts.join(' + '),
+      totalStrips: rows * columns,
+      totalWatt: totalWatt,
+      totalPrice: totalPrice,
+      rowGap: Math.round(opts.rowLayout.gap * 10) / 10,
+      rowEdge: Math.round(opts.rowLayout.edge * 10) / 10,
+      colGap: Math.round((opts.colGap || 0) * 10) / 10,
+      colEdge: Math.round((opts.colEdge || 0) * 10) / 10,
+      margin: opts.margin,
+      overlap: opts.overlap || 0,
+      isManualPreferred: rows === getManualRowCount(opts.crossDim)
+    };
+  }
+
+  // Case 1: single centred column, side margins <= 5 cm
+  function makeCase1Plan(def, ctx) {
+    const residual = ctx.mainDim - def.len;
+    if (residual < -0.001 || residual > 2 * 5) return null;
+    const edge = residual / 2;
+    return createPlan({
+      caseType: 1, specLens: [def.len], rowLayout: ctx.rowLayout,
+      isLengthWise: ctx.isLengthWise, length: ctx.length, width: ctx.width,
+      mainDim: ctx.mainDim, crossDim: ctx.crossDim,
+      colStarts: [edge], colGap: 0, colEdge: edge, margin: edge, specMap: ctx.specMap
+    });
+  }
+
+  // Case 2: single column, same spec, staggered right/left with symmetric outer margins
+  function makeCase2Plan(def, ctx, maxGap) {
+    const residual = ctx.mainDim - def.len;
+    if (residual < 0) return null;
+    if (ctx.mainDim < ctx.crossDim) return null;
+    if (canFitCase3([def.len, def.len], ctx.mainDim, ctx.maxColGap)) return null;
+
+    const offset = Math.min(MAX_CASE2_OFFSET, residual);
+    const leftStart = (residual - offset) / 2;
+    const rightStart = leftStart + offset;
+    const edge = leftStart;
+    if (edge > MAX_CASE2_EDGE) return null;
+
+    const case2RowEdge = Math.min(ctx.rowEdge, 5);
+    const rowLayout = getRowLayout(ctx.crossDim, Math.min(MAX_CASE2_GAP, maxGap), STRIP_WIDTH, case2RowEdge, ctx.minRows);
+    const staggeredRowStarts = rowLayout.starts.map(function(_, i) {
+      return i % 2 === 0 ? rightStart : leftStart;
+    });
+
+    return createPlan({
+      caseType: 2, specLens: [def.len], rowLayout: rowLayout,
+      isLengthWise: ctx.isLengthWise, length: ctx.length, width: ctx.width,
+      mainDim: ctx.mainDim, crossDim: ctx.crossDim,
+      colStarts: [], staggeredRowStarts: staggeredRowStarts,
+      colGap: rightStart - leftStart, colEdge: edge, margin: edge, specMap: ctx.specMap
+    });
+  }
+
+  // Case 3: two or more parallel columns, even gaps
+  function makeCase3Plan(specLens, ctx) {
+    const sum = specLens.reduce(function(a, b){ return a + b; }, 0);
+    const residual = ctx.mainDim - sum;
+    const spaces = specLens.length + 1;
+    if (residual < -0.001 || residual > (ctx.maxColGap || MAX_COL_GAP) * spaces) return null;
+
+    const space = residual / spaces;
+    const colStarts = [];
+    let pos = space;
+    specLens.forEach(function(s) {
+      colStarts.push(pos);
+      pos += s + space;
+    });
+
+    return createPlan({
+      caseType: 3, specLens: specLens, rowLayout: ctx.rowLayout,
+      isLengthWise: ctx.isLengthWise, length: ctx.length, width: ctx.width,
+      mainDim: ctx.mainDim, crossDim: ctx.crossDim,
+      colStarts: colStarts, colGap: space, colEdge: space, margin: space, specMap: ctx.specMap
+    });
+  }
+
+  // Case 4: overlapping columns; overlapping neighbours are offset 1 cm in the cross direction
+  function makeCase4Plan(specLens, ctx) {
+    const sum = specLens.reduce(function(a, b){ return a + b; }, 0);
+    const overlap = sum - ctx.mainDim;
+    if (overlap <= 0.001 || overlap > MAX_CASE4_OVERLAP) return null;
+
+    const colStarts = [];
+    let pos = 0;
+    for (let i = 0; i < specLens.length; i++) {
+      if (i === 0) pos = 0;
+      else if (i === specLens.length - 1) pos = colStarts[i - 1] + specLens[i - 1] - overlap;
+      else pos = colStarts[i - 1] + specLens[i - 1];
+      colStarts.push(pos);
+    }
+
+    const colCount = specLens.length;
+    const colCrossOffsets = [];
+    let maxOffset = 0;
+    for (let ci = 0; ci < colCount; ci++) {
+      if (ci === 0) {
+        colCrossOffsets.push(0);
+      } else {
+        const prevEnd = colStarts[ci - 1] + specLens[ci - 1];
+        const overlaps = colStarts[ci] < prevEnd - 0.001;
+        const off = overlaps ? STRIP_WIDTH : 0;
+        colCrossOffsets.push(off);
+        if (off > maxOffset) maxOffset = off;
+      }
+    }
+    const rowHeight = STRIP_WIDTH + maxOffset;
+    const rowLayout = getRowLayout(ctx.crossDim, Math.min(MAX_CASE2_GAP, ctx.rowLayout.gap > 0 ? ctx.rowLayout.gap : MAX_CASE2_GAP), rowHeight, ctx.rowEdge, ctx.minRows);
+
+    return createPlan({
+      caseType: 4, specLens: specLens, rowLayout: rowLayout,
+      isLengthWise: ctx.isLengthWise, length: ctx.length, width: ctx.width,
+      mainDim: ctx.mainDim, crossDim: ctx.crossDim,
+      colStarts: colStarts, colGap: 0, colEdge: 0, margin: 0, overlap: overlap,
+      colCrossOffsets: colCrossOffsets, specMap: ctx.specMap
+    });
+  }
+
+  function validateSize(length, width) {
+    let warnings = [];
+    let mainL = Math.max(length, width), mainH = Math.min(length, width);
+    let areaM2 = (length * width) / 10000;
+    if (mainL >= MAX_LENGTH) warnings.push('Longest side ' + fmtLen(mainL) + ' reaches the ' + fmtLen(MAX_LENGTH) + ' limit');
+    if (mainH >= MAX_HEIGHT) warnings.push('Shorter side ' + fmtLen(mainH) + ' reaches the ' + fmtLen(MAX_HEIGHT) + ' limit');
+    if (areaM2 >= MAX_AREA) warnings.push('Area ' + areaM2.toFixed(2) + ' m² reaches the ' + MAX_AREA + ' m² limit');
+    return warnings;
+  }
+
+  function comparePlans(a, b) {
+    // Internal material-cost comparison only (never displayed)
+    const priceA = Math.round(a.totalPrice * 100) / 100;
+    const priceB = Math.round(b.totalPrice * 100) / 100;
+    if (priceA !== priceB) return priceA - priceB;
+
+    // 12V: fewest strips first, then more full-length (92 cm) bars, then fewer spec types
+    if (a.totalStrips !== b.totalStrips) return a.totalStrips - b.totalStrips;
+    const fa = a.fullStripCount || 0, fb = b.fullStripCount || 0;
+    if (fa !== fb) return fb - fa;
+    const typesA = Object.keys(a.specCount).length;
+    const typesB = Object.keys(b.specCount).length;
+    if (typesA !== typesB) return typesA - typesB;
+    if (a.totalWatt !== b.totalWatt) return a.totalWatt - b.totalWatt;
+    if (a.isManualPreferred !== b.isManualPreferred) return a.isManualPreferred ? -1 : 1;
+    if (a.margin !== b.margin) return a.margin - b.margin;
+    if (a.caseType !== b.caseType) return a.caseType - b.caseType;
+    return a.isLengthWise === b.isLengthWise ? 0 : (a.isLengthWise ? -1 : 1);
+  }
+
+  function generatePlansForOrientation(isLengthWise, mainDim, crossDim, specs, length, width, maxGap, specMap, rowEdge, minRows, maxColGap) {
+    const ctx = {
+      isLengthWise: isLengthWise, mainDim: mainDim, crossDim: crossDim,
+      length: length, width: width, specMap: specMap, rowEdge: rowEdge, minRows: minRows, maxColGap: maxColGap,
+      rowLayout: getRowLayout(crossDim, maxGap, STRIP_WIDTH, rowEdge, minRows)
+    };
+    const plans = [];
+
+    specs.forEach(function(def) {
+      const p1 = makeCase1Plan(def, ctx);
+      if (p1) plans.push(p1);
+      const p2 = makeCase2Plan(def, ctx, maxGap);
+      if (p2) plans.push(p2);
+    });
+
+    const maxK = Math.min(20, Math.floor(mainDim / specs[0].len));
+    for (let k = 2; k <= maxK; k++) {
+      buildSpecCombinations(k, specs, mainDim).forEach(function(specLens) {
+        const p3 = makeCase3Plan(specLens, ctx);
+        if (p3) plans.push(p3);
+      });
+    }
+    return plans;
+  }
+
+  function generateCase4ForOrientation(isLengthWise, mainDim, crossDim, specs, length, width, maxGap, specMap, rowEdge, minRows, maxColGap) {
+    const ctx = {
+      isLengthWise: isLengthWise, mainDim: mainDim, crossDim: crossDim,
+      length: length, width: width, specMap: specMap, rowEdge: rowEdge, minRows: minRows, maxColGap: maxColGap,
+      rowLayout: getRowLayout(crossDim, maxGap, STRIP_WIDTH, rowEdge, minRows)
+    };
+    const plans = [];
+    const maxK = Math.min(20, Math.floor((mainDim + MAX_CASE4_OVERLAP) / specs[0].len));
+    for (let k = 2; k <= maxK; k++) {
+      buildSpecCombinations(k, specs, mainDim + MAX_CASE4_OVERLAP).forEach(function(specLens) {
+        const p4 = makeCase4Plan(specLens, ctx);
+        if (p4) plans.push(p4);
+      });
+    }
+    return plans;
+  }
+
+  function computeLayout(length, width, thickness) {
+    const cacheKey = 'v12|' + thickness + '|' + length + '|' + width;
+    const cached = layoutCache.get(cacheKey);
+    if (cached) return cached;
+    const result = computeLayoutRaw(length, width, thickness);
+    if (layoutCache.size >= 80) layoutCache.clear();
+    layoutCache.set(cacheKey, result);
+    return result;
+  }
+
+  function computeLayoutRaw(length, width, thickness) {
+    const specs = STRIP_SPECS.v12.slice();
+    const specMap = {};
+    specs.forEach(function(s) { specMap[s.len] = s; });
+
+    const warnings = validateSize(length, width);
+    if (warnings.length > 0) return { valid: false, warnings: warnings, plans: [], case4Used: false };
+
+    const maxGap = getMaxRowGap(thickness);
+    const rowEdge = getMaxRowEdge(thickness);
+    const maxColGap = getMaxColGap(thickness);
+    const minRowsLengthWise = getRequiredRows(width, thickness);
+    const minRowsWidthWise = getRequiredRows(length, thickness);
+    let plans = [];
+    plans = plans.concat(generatePlansForOrientation(true, length, width, specs, length, width, maxGap, specMap, rowEdge, minRowsLengthWise, maxColGap));
+    plans = plans.concat(generatePlansForOrientation(false, width, length, specs, length, width, maxGap, specMap, rowEdge, minRowsWidthWise, maxColGap));
+    plans = plans.concat(generateCase4ForOrientation(true, length, width, specs, length, width, maxGap, specMap, rowEdge, minRowsLengthWise, maxColGap));
+    plans = plans.concat(generateCase4ForOrientation(false, width, length, specs, length, width, maxGap, specMap, rowEdge, minRowsWidthWise, maxColGap));
+
+    if (plans.length === 0) {
+      return {
+        valid: false,
+        warnings: ['No layout fits this size with 12V strips (' + specs.map(function(s){ return fmtLen(s.len); }).join('/') + ')'],
+        plans: [], case4Used: true
+      };
+    }
+
+    // Shorter bars are cut from the full 92 cm bar: prefer plans with more full bars at equal strip count
+    const fullLen = specs.reduce(function(m, s){ return Math.max(m, s.len); }, 0);
+    plans.forEach(function(p){ p.fullStripCount = p.specCount[fullLen] || 0; });
+
+    plans.sort(comparePlans);
+    const keySet = new Set();
+    const pool = [];
+    for (let i = 0; i < plans.length; i++) {
+      const p = plans[i];
+      const key = (p.isLengthWise ? 'L' : 'W') + '-' + p.caseType + '-' + p.specLens.join('+') + '-' + p.columns;
+      if (!keySet.has(key)) { keySet.add(key); pool.push(p); }
+      if (pool.length >= 6) break;
+    }
+
+    return { valid: true, warnings: [], plans: pool, case4Used: pool[0].caseType === 4, maxGap: maxGap };
+  }
+
+  // ===== UI =====
+  // Dimension units: internal maths always uses cm; display follows the selected unit
+  const UNITS = {
+    m:  { f: 100,   dp: 2, ph: ['1.8', '0.7'] },
+    cm: { f: 1,     dp: 1, ph: ['180', '70'] },
+    ft: { f: 30.48, dp: 2, ph: ['5.9', '2.3'] },
+    in: { f: 2.54,  dp: 1, ph: ['70.9', '27.6'] }
+  };
+  window.__prevUnit = 'm';
+
+  function currentUnit() { return document.getElementById('unit').value; }
+
+  function fmtLen(cm) {
+    const u = currentUnit(), def = UNITS[u];
+    return parseFloat((cm / def.f).toFixed(def.dp)) + ' ' + u;
+  }
+
+  function syncThicknessOptions() {
+    const sel = document.getElementById('thickness');
+    [4, 6, 8, 10].forEach(function(t) {
+      const opt = sel.querySelector('option[value="' + t + '"]');
+      const spacing = t >= 6 ? 14.5 : 9.5;
+      opt.textContent = fmtLen(t) + ' (' + fmtLen(spacing) + ' spacing)';
+    });
+  }
+
+  function syncUnitUI() {
+    const u = currentUnit(), def = UNITS[u];
+    document.querySelectorAll('#led-calc .lc-dim-unit').forEach(function(s) { s.textContent = u; });
+    document.getElementById('length').placeholder = def.ph[0];
+    document.getElementById('width').placeholder = def.ph[1];
+    syncThicknessOptions();
+  }
+
+  function changeUnit() {
+    const u = currentUnit();
+    const prev = window.__prevUnit || 'm';
+    if (u !== prev) {
+      // Convert typed values so the physical size stays unchanged
+      const ratio = UNITS[prev].f / UNITS[u].f;
+      ['length', 'width', 'backboard-reduce'].forEach(function(id) {
+        const el = document.getElementById(id);
+        const v = parseFloat(el.value);
+        if (!isNaN(v)) el.value = parseFloat((v * ratio).toFixed(UNITS[u].dp + 1));
+      });
+      window.__prevUnit = u;
+    }
+    syncUnitUI();
+    // Re-render existing results in the new unit (layout maths in cm is unchanged)
+    if ((window.currentPlans || []).length) selectScheme(window.activeScheme || 1);
+  }
+
+  function showToast(message, isError = true) {
+    const toast = document.getElementById('toast'), tm = document.getElementById('toast-message');
+    tm.textContent = message;
+    toast.classList.remove('hidden', 'error', 'success');
+    toast.classList.add('show');
+    toast.classList.add(isError ? 'error' : 'success');
+    setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.classList.add('hidden'), 300); }, 3500);
+  }
+
+  function validateInput(input) {
+    const err = document.getElementById(input.id + '-error');
+    if (!input.value || parseFloat(input.value) <= 0) { err.classList.remove('hidden'); return false; }
+    err.classList.add('hidden'); return true;
+  }
+
+  function planBodyHTML(p) {
+    let gapText;
+    if (p.caseType === 2) gapText = 'staggered left/right (outer margin ' + fmtLen(p.colEdge) + ')';
+    else if (p.caseType === 4) gapText = 'overlap ' + fmtLen(p.overlap) + ' (overlapping columns offset ' + fmtLen(1) + ')';
+    else if (p.caseType === 3) gapText = 'column spacing ' + fmtLen(p.colGap);
+    else gapText = 'centred left/right';
+    const strips = Object.keys(p.specCount).map(Number).sort(function(a, b){ return a - b; })
+      .map(function(s){ return fmtLen(s) + ' × ' + p.specCount[s]; }).join(' + ');
+
+    return `
+      <p>Structure: <b>${p.rows} rows × ${p.columns} column${p.columns > 1 ? 's' : ''} (${p.totalStrips} strips)</b> · ${p.dirText}</p>
+      <p>Row spacing: <b>${fmtLen(p.rowGap)}</b> · ${gapText}</p>
+      <p>Margins: top/bottom <b>${fmtLen(p.rowEdge)}</b>, left/right <b>${fmtLen(p.colEdge)}</b></p>
+      <p>Strips: <span class="lc-spec">${strips}</span></p>
+      <p>Total power: <span class="lc-watt">${p.totalWatt} W</span> · Consumption: <span class="lc-watt">${(p.totalWatt / 1000).toFixed(3)} kWh/hour</span></p>
+    `;
+  }
+
+  function drawActiveLayout(p) {
+    var cv = document.getElementById('active-canvas'); if (!cv) return;
+    window.__activePlan = p;
+    var ctx = cv.getContext('2d'); var dpr = window.devicePixelRatio || 1;
+    var cssW = cv.clientWidth || 500;
+    var boxRatio = (p && p.length > 0) ? (p.width / p.length) : 0.45;
+    var padL = 12, padT = 22, padR = 52, padB = 12;
+    var availW0 = Math.max(cssW - padL - padR, 60);
+    var cssH = Math.round(availW0 * boxRatio) + padT + padB;
+    cssH = Math.max(160, Math.min(460, cssH));
+    cv.style.height = cssH + 'px';
+    cv.width = cssW * dpr; cv.height = cssH * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    if (!p) return;
+    var boxL = p.length, boxW = p.width;
+    // Dimension labels show the user's outer frame size, not the reduced backboard size
+    var rawInput = window.currentInput || {};
+    var labelL = fmtLen(rawInput.lengthCm != null ? rawInput.lengthCm : boxL);
+    var labelW = fmtLen(rawInput.widthCm != null ? rawInput.widthCm : boxW);
+    var availW = cssW - padL - padR, availH = cssH - padT - padB;
+    var scale = Math.min(availW / boxL, availH / boxW);
+    var drawW = boxL * scale, drawH = boxW * scale;
+    var ox = padL + (availW - drawW) / 2, oy = padT + (availH - drawH) / 2;
+
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+    ctx.fillRect(ox, oy, drawW, drawH); ctx.strokeRect(ox, oy, drawW, drawH);
+    ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(labelL, ox, oy - 6);
+    ctx.fillText(labelW, ox + drawW + 6, oy + drawH / 2);
+
+    var SW = STRIP_WIDTH;
+    var thick = Math.max(SW * scale * 0.9, 4);
+    thick = Math.min(thick, 10);
+    if (p.rows > 1) thick = Math.min(thick, (p.rowStarts[1] - p.rowStarts[0]) * scale * 0.55);
+
+    var colColors = null;
+    if (p.columns > 1) {
+      colColors = [];
+      for (var cc = 0; cc < p.columns; cc++) colColors.push(COLUMN_COLORS[cc % COLUMN_COLORS.length]);
+    }
+
+    for (var r = 0; r < p.rows; r++) {
+      var crossPos = p.rowStarts[r];
+      for (var c = 0; c < p.columns; c++) {
+        var spec = p.specLens[c];
+        var mainPos = p.staggeredRowStarts ? p.staggeredRowStarts[r] : p.colStarts[c];
+        var colOffset = (p.colCrossOffsets && p.colCrossOffsets[c]) || 0;
+        var effCross = crossPos + colOffset;
+        ctx.fillStyle = colColors ? colColors[c] : (SPEC_COLORS[spec] || '#6366f1');
+        if (p.isLengthWise) {
+          var x = ox + mainPos * scale, y = oy + effCross * scale;
+          var ry = Math.max(oy, Math.min(y - thick / 2, oy + drawH - thick));
+          var rw = Math.min(Math.max(spec * scale, 1), ox + drawW - x);
+          ctx.fillRect(x, ry, rw, thick);
+        } else {
+          var x2 = ox + effCross * scale, y2 = oy + mainPos * scale;
+          var rx = Math.max(ox, Math.min(x2 - thick / 2, ox + drawW - thick));
+          var rh = Math.min(Math.max(spec * scale, 1), oy + drawH - y2);
+          ctx.fillRect(rx, y2, thick, rh);
+        }
+      }
+    }
+
+    const legendBox = document.getElementById('color-legend');
+    legendBox.innerHTML = '<span style="font-weight:500;margin-right:4px;">Strip colours:</span>';
+    if (p.columns > 1) {
+      for (var li = 0; li < p.columns; li++) {
+        legendBox.innerHTML += `
+          <div class="lc-color-tag">
+            <span class="lc-color-dot" style="background:${COLUMN_COLORS[li % COLUMN_COLORS.length]}"></span>
+            <span>Column ${li + 1}: ${fmtLen(p.specLens[li])} × ${p.rows}</span>
+          </div>
+        `;
+      }
+    } else {
+      for (let spec in p.specCount) {
+        let color = SPEC_COLORS[spec] || '#6366f1';
+        legendBox.innerHTML += `
+          <div class="lc-color-tag">
+            <span class="lc-color-dot" style="background:${color}"></span>
+            <span>${fmtLen(Number(spec))} strip × ${p.specCount[spec]}</span>
+          </div>
+        `;
+      }
+    }
+    if (p.caseType === 4 && p.overlap > 0) {
+      legendBox.innerHTML += `
+        <div class="lc-color-tag">
+          <span class="lc-color-dot" style="background:#475569"></span>
+          <span>Overlapping columns offset ${fmtLen(1)} · overlap ${fmtLen(p.overlap)}</span>
+        </div>
+      `;
+    }
+  }
+
+  function calculateAll() {
+    const unitFactor = UNITS[currentUnit()].f;
+    const lengthCm = Math.round(parseFloat(document.getElementById('length').value) * unitFactor);
+    const widthCm = Math.round(parseFloat(document.getElementById('width').value) * unitFactor);
+    if (isNaN(lengthCm) || isNaN(widthCm) || lengthCm <= 0 || widthCm <= 0) { showToast('Please enter a valid width and height'); return; }
+    const thickness = Number(document.getElementById('thickness').value) || 6;
+
+    const reduceRaw = parseFloat(document.getElementById('backboard-reduce').value);
+    const reduceCm = (isNaN(reduceRaw) || reduceRaw < 0) ? 3 : Math.round(reduceRaw * unitFactor * 10) / 10;
+    const calcLength = Math.max(1, lengthCm - reduceCm);
+    const calcWidth = Math.max(1, widthCm - reduceCm);
+
+    const layout = computeLayout(calcLength, calcWidth, thickness);
+    const layoutBox = document.getElementById('layout-result');
+    document.getElementById('schemes-container').innerHTML = '';
+
+    if (!layout.valid) {
+      layoutBox.classList.remove('hidden');
+      showToast(layout.warnings.join('; '), true);
+      const viewSection = document.getElementById('view-section');
+      if (viewSection) viewSection.classList.add('hidden');
+      const cv = document.getElementById('active-canvas');
+      if (cv) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); }
+      document.getElementById('color-legend').innerHTML = '';
+      document.getElementById('current-view-title').textContent = '';
+      document.getElementById('scheme-counter').textContent = '';
+      window.currentPlans = [];
+      return;
+    }
+
+    layoutBox.classList.remove('hidden');
+    document.getElementById('view-section').classList.remove('hidden');
+    window.currentPlans = layout.plans;
+    window.currentInput = { lengthCm, widthCm, calcLength, calcWidth, reduceCm, thickness, maxGap: layout.maxGap };
+
+    selectScheme(1);
+    if (window.innerWidth < 1100) layoutBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderSchemeCard() {
+    const container = document.getElementById('schemes-container');
+    const plans = window.currentPlans || [];
+    const counter = document.getElementById('scheme-counter');
+    if (!container) return;
+    if (!plans.length) {
+      container.innerHTML = '';
+      if (counter) counter.textContent = '';
+      return;
+    }
+    const idx = Math.min(Math.max(window.activeScheme || 1, 1), plans.length);
+    const p = plans[idx - 1];
+    const badgeHTML = idx === 1 ? '<span class="lc-best">Best material-saving</span>' : '';
+
+    container.innerHTML = '';
+    const card = document.createElement('div');
+    card.className = 'lc-scheme-card';
+    card.innerHTML = `
+      <div class="lc-scheme-head">
+        <span class="lc-scheme-title">Layout ${idx} · ${p.caseName} (${p.totalStrips} strips)</span>
+        ${badgeHTML}
+      </div>
+      <div class="lc-plan-body">${planBodyHTML(p)}</div>
+    `;
+    container.appendChild(card);
+
+    if (counter) counter.textContent = 'Layout ' + idx + ' / ' + plans.length;
+    document.getElementById('scheme-prev').disabled = idx <= 1;
+    document.getElementById('scheme-next').disabled = idx >= plans.length;
+  }
+
+  function stepScheme(delta) {
+    const plans = window.currentPlans || [];
+    if (!plans.length) return;
+    const target = (window.activeScheme || 1) + delta;
+    if (target < 1 || target > plans.length) return;
+    selectScheme(target);
+  }
+
+  function selectScheme(idx) {
+    var plans = window.currentPlans;
+    if (!plans || !plans.length) return;
+    if (idx < 1) idx = 1;
+    if (idx > plans.length) idx = plans.length;
+    window.activeScheme = idx;
+    renderSchemeCard();
+    document.getElementById('current-view-title').textContent = '(showing layout ' + idx + ')';
+    drawActiveLayout(plans[idx - 1]);
+  }
+
+  window.addEventListener('resize', function() { if (window.__activePlan) drawActiveLayout(window.__activePlan); });
+  syncUnitUI();
+  ['length', 'width'].forEach(function(id) {
+    document.getElementById(id).addEventListener('keydown', function(e) { if (e.key === 'Enter') calculateAll(); });
+  });
+</script>
+</body>
+</html>
