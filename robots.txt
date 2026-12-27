@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://37oq17g1xkzolj6upqm.traesite.cn/sitemap.xml
+Sitemap: https://draperylit.com/sitemap.xml
